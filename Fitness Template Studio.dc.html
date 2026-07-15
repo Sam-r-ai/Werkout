@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f2f2ef;font-family:'Instrument Sans',Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#2f9e7d;text-decoration:none}a:hover{color:#227a60;text-decoration:underline}
+@keyframes stripes{to{background-position:32px 0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+input,button{font-family:inherit}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#d8d8d3;border-radius:4px}
+</style>
+</helmet>
+<div style="height:100vh;display:flex;flex-direction:column;color:#222524;overflow:hidden" data-screen-label="Editor">
+  <!-- Top bar -->
+  <div style="display:flex;align-items:center;gap:20px;padding:0 20px;height:56px;background:#fbfbfa;border-bottom:1px solid #e4e4df;flex:none">
+    <div style="font-weight:700;font-size:16px;letter-spacing:-0.02em">clipstack<span style="color:#2f9e7d">.</span></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="3">
+        <sc-if value="{{ tb.renaming }}" hint-placeholder-val="{{ false }}">
+          <input value="{{ tb.name }}" onChange="{{ tb.onRename }}" onBlur="{{ tb.onRenameDone }}" onKeyDown="{{ tb.onRenameKey }}" autoFocus="{{ true }}" style="font-size:13px;font-weight:600;padding:6px 10px;border:1px solid #2f9e7d;border-radius:8px;outline:none;width:120px;background:#fff">
+        </sc-if>
+        <sc-if value="{{ tb.notRenaming }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ tb.onSelect }}" title="Click again to rename" style="{{ tb.style }}">{{ tb.name }}</button>
+        </sc-if>
+      </sc-for>
+      <button onClick="{{ addTemplate }}" style="font-size:13px;padding:6px 10px;border:1px dashed #c8c8c2;background:none;border-radius:8px;color:#8a8a84;cursor:pointer" style-hover="color:#2f9e7d;border-color:#2f9e7d">+ New</button>
+    </div>
+    <div style="flex:1"></div>
+    <div style="font-size:12px;color:#9a9a94">9:16 · Reels / Shorts</div>
+    <button onClick="{{ onExport }}" style="font-size:13px;font-weight:600;padding:9px 18px;background:#222524;color:#fff;border:none;border-radius:9px;cursor:pointer" style-hover="background:#000">Export video</button>
+  </div>
+
+  <div style="flex:1;display:flex;min-height:0">
+    <!-- Library -->
+    <div style="width:264px;flex:none;background:#fbfbfa;border-right:1px solid #e4e4df;display:flex;flex-direction:column">
+      <div style="padding:16px 16px 10px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#8a8a84">Clip library</div>
+      <div onClick="{{ openFilePicker }}" onDragOver="{{ onLibDragOver }}" onDrop="{{ onLibDrop }}" style="{{ dropzoneStyle }}" style-hover="border-color:#2f9e7d;color:#2f9e7d">
+        <div style="font-size:22px;line-height:1">⬆</div>
+        <div style="font-size:12.5px;font-weight:500">Drop videos here<br>or click to browse</div>
+      </div>
+      <input type="file" accept="video/*" multiple="{{ true }}" ref="{{ fileInputRef }}" onChange="{{ onFilesPicked }}" style="display:none">
+      <div style="flex:1;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{ clips }}" as="c" hint-placeholder-count="5">
+          <div draggable="{{ true }}" onDragStart="{{ c.onDragStart }}" style="display:flex;gap:10px;align-items:center;padding:8px;background:#fff;border:1px solid #e8e8e3;border-radius:10px;cursor:grab;animation:fadeUp 0.25s ease" style-hover="border-color:#2f9e7d;box-shadow:0 2px 8px rgba(47,158,125,0.12)">
+            <sc-if value="{{ c.isVideo }}" hint-placeholder-val="{{ false }}">
+              <video src="{{ c.url }}" muted="{{ true }}" playsInline="{{ true }}" preload="metadata" style="width:46px;height:62px;object-fit:cover;border-radius:6px;background:#111;flex:none"></video>
+            </sc-if>
+            <sc-if value="{{ c.isPlaceholder }}" hint-placeholder-val="{{ true }}">
+              <div style="{{ c.thumbStyle }}"></div>
+            </sc-if>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.name }}</div>
+              <div style="font-size:11px;color:#9a9a94;margin-top:2px">{{ c.durText }}</div>
+            </div>
+            <button onClick="{{ c.onDelete }}" title="Remove clip" style="border:none;background:none;color:#c4c4be;cursor:pointer;font-size:14px;padding:4px" style-hover="color:#d0604f">✕</button>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding:12px 16px;border-top:1px solid #ecece7;font-size:11.5px;color:#a0a09a;line-height:1.5">Drag a clip onto a slot. Drag between slots to swap.</div>
+    </div>
+
+    <!-- Stage -->
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-width:0;padding:20px">
+      <div style="position:relative;height:min(72vh,640px);aspect-ratio:9/16;background:#101312;border-radius:22px;box-shadow:0 12px 40px rgba(20,30,26,0.18);flex:none">
+        <div style="{{ gridStyle }}">
+          <sc-for list="{{ slots }}" as="s" hint-placeholder-count="4">
+            <div onDragOver="{{ s.onDragOver }}" onDragLeave="{{ s.onDragLeave }}" onDrop="{{ s.onDrop }}" style="{{ s.style }}">
+              <sc-if value="{{ s.hasClip }}" hint-placeholder-val="{{ false }}">
+                <div draggable="{{ true }}" onDragStart="{{ s.onSlotDragStart }}" style="position:absolute;inset:0;cursor:grab">
+                  <sc-if value="{{ s.isVideo }}" hint-placeholder-val="{{ false }}">
+                    <video src="{{ s.url }}" muted="{{ true }}" playsInline="{{ true }}" preload="metadata" ref="{{ s.videoRef }}" onLoadedMetadata="{{ s.onMeta }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
+                  </sc-if>
+                  <sc-if value="{{ s.isPlaceholder }}" hint-placeholder-val="{{ true }}">
+                    <div style="{{ s.fillStyle }}">
+                      <div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.08em;color:rgba(255,255,255,0.85);background:rgba(0,0,0,0.35);padding:3px 7px;border-radius:5px">{{ s.clipName }}</div>
+                    </div>
+                  </sc-if>
+                  <button onClick="{{ s.onRemove }}" title="Clear slot" style="position:absolute;top:6px;right:6px;width:20px;height:20px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:rgba(208,96,79,0.9)">✕</button>
+                  <div style="{{ s.progStyle }}"></div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ s.empty }}" hint-placeholder-val="{{ true }}">
+                <div style="{{ s.emptyStyle }}">
+                  <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.75)">{{ s.label }}</div>
+                  <div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:3px">drop clip here</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ s.showChip }}" hint-placeholder-val="{{ true }}">
+                <div onClick="{{ s.onEditCaption }}" style="position:absolute;left:6px;bottom:8px;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);padding:4px 8px;border-radius:20px;cursor:text;max-width:calc(100% - 12px)" title="Click to edit label">
+                  <sc-if value="{{ s.editing }}" hint-placeholder-val="{{ false }}">
+                    <input value="{{ s.label }}" onChange="{{ s.onLabelInput }}" onKeyDown="{{ s.onEditKey }}" autoFocus="{{ true }}" style="width:70px;font-size:10.5px;font-weight:600;background:none;border:none;outline:none;color:#fff;border-bottom:1px solid rgba(255,255,255,0.4)">
+                    <input value="{{ s.reps }}" onChange="{{ s.onRepsInput }}" onKeyDown="{{ s.onEditKey }}" onBlur="{{ s.onEditDone }}" style="width:36px;font-size:10.5px;background:none;border:none;outline:none;color:#8ee6c6;border-bottom:1px solid rgba(255,255,255,0.4)">
+                  </sc-if>
+                  <sc-if value="{{ s.notEditing }}" hint-placeholder-val="{{ true }}">
+                    <span style="font-size:10.5px;font-weight:600;color:#fff;white-space:nowrap">{{ s.label }}</span>
+                    <span style="font-size:10.5px;color:#8ee6c6;white-space:nowrap">{{ s.reps }}</span>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <!-- Playback bar -->
+      <div style="display:flex;align-items:center;gap:14px;background:#fbfbfa;border:1px solid #e4e4df;border-radius:14px;padding:10px 16px;width:min(72vh,640px);max-width:100%;box-sizing:border-box">
+        <button onClick="{{ onPlay }}" disabled="{{ cantPlay }}" style="{{ playBtnStyle }}">{{ playLabel }}</button>
+        <div style="flex:1;height:5px;background:#e8e8e3;border-radius:3px;overflow:hidden"><div style="{{ totalProgStyle }}"></div></div>
+        <div style="font-size:12px;color:#8a8a84;font-variant-numeric:tabular-nums;flex:none">{{ timeText }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export modal -->
+  <sc-if value="{{ exportOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(20,24,22,0.45);display:flex;align-items:center;justify-content:center;z-index:50">
+      <div style="width:340px;background:#fff;border-radius:16px;padding:28px;animation:fadeUp 0.25s ease;box-shadow:0 20px 60px rgba(0,0,0,0.25)">
+        <sc-if value="{{ exportRendering }}" hint-placeholder-val="{{ true }}">
+          <div style="font-size:15px;font-weight:700;margin-bottom:6px">Rendering video…</div>
+          <div style="font-size:12.5px;color:#8a8a84;margin-bottom:18px">{{ exportStage }}</div>
+          <div style="height:8px;background:#eee;border-radius:4px;overflow:hidden;margin-bottom:8px"><div style="{{ exportBarStyle }}"></div></div>
+          <div style="font-size:12px;color:#8a8a84;font-variant-numeric:tabular-nums">{{ exportPctText }}</div>
+        </sc-if>
+        <sc-if value="{{ exportDone }}" hint-placeholder-val="{{ false }}">
+          <div style="width:44px;height:44px;border-radius:50%;background:#e2f4ec;color:#2f9e7d;font-size:20px;display:flex;align-items:center;justify-content:center;margin-bottom:14px">✓</div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px">{{ exportName }}</div>
+          <div style="font-size:12.5px;color:#8a8a84;margin-bottom:20px">1080 × 1920 · MP4 · {{ timeTotalText }}</div>
+          <button onClick="{{ onFakeDownload }}" style="{{ downloadBtnStyle }}">{{ downloadLabel }}</button>
+        </sc-if>
+        <button onClick="{{ onCloseExport }}" style="margin-top:14px;width:100%;padding:9px;border:none;background:none;color:#9a9a94;font-size:12.5px;cursor:pointer" style-hover="color:#222524">Close</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;layout&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;corners&quot;,&quot;feature&quot;],&quot;default&quot;:&quot;corners&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Canvas&quot;},&quot;showChips&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Canvas&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const hues = [160, 210, 40, 300, 20, 120];
+    const mk = (i, name, dur) => ({ id: 'c' + i, name, dur, hue: hues[i % 6], url: null });
+    this.state = {
+      clips: [
+        mk(0, 'pullups_0712.mp4', 7), mk(1, 'pushups_0712.mp4', 8), mk(2, 'squats_0712.mp4', 9),
+        mk(3, 'situps_0712.mp4', 8), mk(4, 'burpees_0705.mp4', 10), mk(5, 'plank_0705.mp4', 12)
+      ],
+      templates: [
+        { id: 't1', name: 'Daily Check-in', slots: [
+          { label: 'Pull ups', reps: '3×8', clipId: 'c0' }, { label: 'Push ups', reps: '3×15', clipId: 'c1' },
+          { label: 'Squats', reps: '3×20', clipId: null }, { label: 'Sit ups', reps: '3×25', clipId: null }] },
+        { id: 't2', name: 'Leg Day', slots: [
+          { label: 'Squats', reps: '4×15', clipId: null }, { label: 'Lunges', reps: '3×12', clipId: null },
+          { label: 'Wall sit', reps: '3×45s', clipId: null }, { label: 'Calf raises', reps: '3×20', clipId: null }] },
+        { id: 't3', name: 'Upper Body', slots: [
+          { label: 'Pull ups', reps: '3×8', clipId: null }, { label: 'Push ups', reps: '3×15', clipId: null },
+          { label: 'Dips', reps: '3×10', clipId: null }, { label: 'Rows', reps: '3×12', clipId: null }] }
+      ],
+      activeT: 't1', renamingT: null, dragOverPos: -1, editingSlot: -1,
+      playing: false, ended: false, elapsed: 0,
+      exportOpen: false, exportPct: 0, exportDone: false, downloadDone: false
+    };
+    this.vids = {}; this.dragPayload = null; this.nextId = 6; this.nextT = 4;
+  }
+  componentWillUnmount() { clearInterval(this.tick); clearInterval(this.xTick); }
+  activeTemplate(st) { st = st || this.state; return st.templates.find(t => t.id === st.activeT); }
+  clipById(id) { return this.state.clips.find(c => c.id === id); }
+  updateSlots(fn) {
+    this.setState(st => ({ templates: st.templates.map(t => t.id === st.activeT ? { ...t, slots: fn(t.slots.map(s => ({ ...s }))) } : t) }));
+  }
+  addFiles(files) {
+    const add = [];
+    for (const f of files) if (f.type.startsWith('video/')) {
+      add.push({ id: 'c' + this.nextId++, name: f.name, dur: 8, hue: 0, url: URL.createObjectURL(f) });
+    }
+    if (add.length) this.setState(st => ({ clips: [...add, ...st.clips] }));
+  }
+  assignClip(pos, payload) {
+    this.updateSlots(slots => {
+      if (payload.type === 'lib') slots[pos].clipId = payload.clipId;
+      else if (payload.type === 'slot' && payload.pos !== pos) {
+        const a = slots[payload.pos].clipId; slots[payload.pos].clipId = slots[pos].clipId; slots[pos].clipId = a;
+      }
+      return slots;
+    });
+  }
+  stopPlayback(ended) {
+    clearInterval(this.tick);
+    Object.values(this.vids).forEach(v => { try { v.pause(); } catch (e) {} });
+    this.setState({ playing: false, ended: !!ended });
+  }
+  totalDur() {
+    const t = this.activeTemplate();
+    let d = 0;
+    t.slots.forEach(s => { const c = this.clipById(s.clipId); if (c) d = Math.max(d, c.dur || 8); });
+    return d;
+  }
+  fmt(s) { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+  renderVals() {
+    const st = this.state, accent = '#2f9e7d';
+    const t = this.activeTemplate();
+    const layout = this.props.layout ?? 'corners';
+    const showChips = this.props.showChips ?? true;
+    const dur = this.totalDur();
+
+    const tabs = st.templates.map(tp => ({
+      id: tp.id, name: tp.name,
+      renaming: st.renamingT === tp.id, notRenaming: st.renamingT !== tp.id,
+      style: { fontSize: '13px', fontWeight: 600, padding: '6px 12px', borderRadius: '8px', cursor: 'pointer',
+        border: '1px solid ' + (tp.id === st.activeT ? accent : 'transparent'),
+        background: tp.id === st.activeT ? '#e6f5ef' : 'none',
+        color: tp.id === st.activeT ? '#1d6f56' : '#6b6b66' },
+      onSelect: () => {
+        if (st.activeT === tp.id) this.setState({ renamingT: tp.id });
+        else { this.stopPlayback(false); this.setState({ activeT: tp.id, elapsed: 0, ended: false, editingSlot: -1 }); }
+      },
+      onRename: e => this.setState(s2 => ({ templates: s2.templates.map(x => x.id === tp.id ? { ...x, name: e.target.value } : x) })),
+      onRenameDone: () => this.setState({ renamingT: null }),
+      onRenameKey: e => { if (e.key === 'Enter') this.setState({ renamingT: null }); }
+    }));
+
+    const clips = st.clips.map(c => ({
+      id: c.id, name: c.name, isVideo: !!c.url, isPlaceholder: !c.url, url: c.url,
+      durText: this.fmt(c.dur) + (c.url ? '' : ' · sample'),
+      thumbStyle: { width: '46px', height: '62px', borderRadius: '6px', flex: 'none',
+        background: `repeating-linear-gradient(45deg, oklch(0.82 0.05 ${c.hue}), oklch(0.82 0.05 ${c.hue}) 6px, oklch(0.87 0.04 ${c.hue}) 6px, oklch(0.87 0.04 ${c.hue}) 12px)` },
+      onDragStart: e => { this.dragPayload = { type: 'lib', clipId: c.id }; e.dataTransfer.effectAllowed = 'copy'; },
+      onDelete: () => this.setState(s2 => ({
+        clips: s2.clips.filter(x => x.id !== c.id),
+        templates: s2.templates.map(tp => ({ ...tp, slots: tp.slots.map(sl => sl.clipId === c.id ? { ...sl, clipId: null } : sl) }))
+      }))
+    }));
+
+    const grids = {
+      corners: { c: '1fr 1fr', r: '1fr 1fr', place: i => ({ gridColumn: (i % 2) + 1, gridRow: Math.floor(i / 2) + 1 }) },
+      feature: { c: '1fr 1fr 1fr', r: '1.7fr 1fr', place: i => i === 0 ? { gridColumn: '1 / 4', gridRow: 1 } : { gridColumn: i, gridRow: 2 } }
+    };
+    const g = grids[layout] || grids.corners;
+    const gridStyle = { position: 'absolute', inset: '10px', display: 'grid', gap: '5px',
+      gridTemplateColumns: g.c, gridTemplateRows: g.r, borderRadius: '14px', overflow: 'hidden' };
+
+    const slots = t.slots.map((s, i) => {
+      const c = this.clipById(s.clipId);
+      const prog = st.playing || st.ended ? Math.min(1, c ? st.elapsed / (c.dur || 8) : 0) : 0;
+      return {
+        pos: i, label: s.label, reps: s.reps, hasClip: !!c, empty: !c,
+        isVideo: !!(c && c.url), isPlaceholder: !!(c && !c.url), url: c && c.url,
+        clipName: c ? c.name : '', showChip: showChips,
+        editing: st.editingSlot === i, notEditing: st.editingSlot !== i,
+        style: { position: 'relative', overflow: 'hidden', background: '#151918', ...g.place(i),
+          outline: st.dragOverPos === i ? '2px solid ' + accent : 'none', outlineOffset: '-2px' },
+        fillStyle: { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: c ? `repeating-linear-gradient(45deg, oklch(0.45 0.06 ${c.hue}), oklch(0.45 0.06 ${c.hue}) 10px, oklch(0.5 0.05 ${c.hue}) 10px, oklch(0.5 0.05 ${c.hue}) 20px)` : '#151918',
+          backgroundSize: '32px 32px', animation: 'stripes 0.8s linear infinite',
+          animationPlayState: st.playing ? 'running' : 'paused' },
+        emptyStyle: { position: 'absolute', inset: '6px', border: '1.5px dashed rgba(255,255,255,0.22)', borderRadius: '8px',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '8px' },
+        progStyle: { position: 'absolute', left: 0, bottom: 0, height: '3px', width: (prog * 100) + '%',
+          background: accent, transition: 'width 0.1s linear' },
+        videoRef: el => { if (el) this.vids[i] = el; else delete this.vids[i]; },
+        onMeta: e => { const d = e.target.duration; if (c && d && isFinite(d)) this.setState(s2 => ({ clips: s2.clips.map(x => x.id === c.id ? { ...x, dur: d } : x) })); },
+        onDragOver: e => { e.preventDefault(); if (st.dragOverPos !== i) this.setState({ dragOverPos: i }); },
+        onDragLeave: () => this.setState({ dragOverPos: -1 }),
+        onDrop: e => {
+          e.preventDefault(); this.setState({ dragOverPos: -1 });
+          if (e.dataTransfer.files && e.dataTransfer.files.length) {
+            const f = e.dataTransfer.files[0];
+            if (f.type.startsWith('video/')) {
+              const id = 'c' + this.nextId++;
+              this.setState(s2 => ({ clips: [{ id, name: f.name, dur: 8, hue: 0, url: URL.createObjectURL(f) }, ...s2.clips] }),
+                () => this.assignClip(i, { type: 'lib', clipId: id }));
+            }
+            return;
+          }
+          if (this.dragPayload) { this.assignClip(i, this.dragPayload); this.dragPayload = null; }
+        },
+        onSlotDragStart: e => { this.dragPayload = { type: 'slot', pos: i }; e.dataTransfer.effectAllowed = 'move'; },
+        onRemove: () => this.updateSlots(sl => { sl[i].clipId = null; return sl; }),
+        onEditCaption: () => { if (st.editingSlot !== i) this.setState({ editingSlot: i }); },
+        onLabelInput: e => this.updateSlots(sl => { sl[i].label = e.target.value; return sl; }),
+        onRepsInput: e => this.updateSlots(sl => { sl[i].reps = e.target.value; return sl; }),
+        onEditKey: e => { if (e.key === 'Enter' || e.key === 'Escape') this.setState({ editingSlot: -1 }); },
+        onEditDone: () => this.setState({ editingSlot: -1 })
+      };
+    });
+
+    const filled = t.slots.some(s => this.clipById(s.clipId));
+    const totalProg = dur ? Math.min(1, st.elapsed / dur) : 0;
+    return {
+      tabs, clips, slots, gridStyle,
+      addTemplate: () => {
+        const id = 't' + this.nextT++;
+        this.setState(s2 => ({ activeT: id, templates: [...s2.templates, { id, name: 'Template ' + (s2.templates.length + 1),
+          slots: [{ label: 'Exercise 1', reps: '3×10', clipId: null }, { label: 'Exercise 2', reps: '3×10', clipId: null },
+            { label: 'Exercise 3', reps: '3×10', clipId: null }, { label: 'Exercise 4', reps: '3×10', clipId: null }] }] }));
+      },
+      dropzoneStyle: { margin: '0 16px', border: '1.5px dashed #d0d0ca', borderRadius: '12px', padding: '16px 12px',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', textAlign: 'center',
+        color: '#8a8a84', cursor: 'pointer', flex: 'none' },
+      fileInputRef: el => { this.fileInput = el; },
+      openFilePicker: () => this.fileInput && this.fileInput.click(),
+      onFilesPicked: e => { this.addFiles(e.target.files); e.target.value = ''; },
+      onLibDragOver: e => e.preventDefault(),
+      onLibDrop: e => { e.preventDefault(); this.addFiles(e.dataTransfer.files); },
+      cantPlay: !filled,
+      playLabel: st.playing ? '↻ Restart' : (st.ended ? '↻ Replay' : '▶ Play all'),
+      playBtnStyle: { fontSize: '13px', fontWeight: 600, padding: '9px 16px', border: 'none', borderRadius: '9px',
+        background: filled ? accent : '#d8d8d3', color: '#fff', cursor: filled ? 'pointer' : 'default', flex: 'none' },
+      onPlay: () => {
+        if (!filled) return;
+        clearInterval(this.tick);
+        this.setState({ playing: true, ended: false, elapsed: 0 });
+        Object.values(this.vids).forEach(v => { try { v.currentTime = 0; v.play(); } catch (e) {} });
+        const D = this.totalDur();
+        this.tick = setInterval(() => {
+          this.setState(s2 => {
+            const el = s2.elapsed + 0.1;
+            if (el >= D) { this.stopPlayback(true); return { elapsed: D }; }
+            return { elapsed: el };
+          });
+        }, 100);
+      },
+      totalProgStyle: { height: '100%', width: (totalProg * 100) + '%', background: accent, transition: 'width 0.1s linear' },
+      timeText: this.fmt(st.elapsed) + ' / ' + this.fmt(dur),
+      timeTotalText: this.fmt(dur),
+      exportOpen: st.exportOpen, exportRendering: !st.exportDone, exportDone: st.exportDone,
+      exportPctText: Math.round(st.exportPct) + '%',
+      exportStage: st.exportPct < 35 ? 'Compositing 4 clips…' : st.exportPct < 70 ? 'Burning in captions…' : 'Encoding 1080×1920 H.264…',
+      exportBarStyle: { height: '100%', width: st.exportPct + '%', background: accent, transition: 'width 0.2s' },
+      exportName: t.name.replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.mp4',
+      onExport: () => {
+        this.stopPlayback(false);
+        this.setState({ exportOpen: true, exportPct: 0, exportDone: false, downloadDone: false });
+        clearInterval(this.xTick);
+        this.xTick = setInterval(() => {
+          this.setState(s2 => {
+            const p = s2.exportPct + 2 + Math.random() * 4;
+            if (p >= 100) { clearInterval(this.xTick); return { exportPct: 100, exportDone: true }; }
+            return { exportPct: p };
+          });
+        }, 90);
+      },
+      onCloseExport: () => { clearInterval(this.xTick); this.setState({ exportOpen: false }); },
+      downloadLabel: st.downloadDone ? '✓ Saved to device' : '⬇ Download MP4',
+      downloadBtnStyle: { width: '100%', padding: '11px', border: 'none', borderRadius: '9px', fontSize: '13.5px', fontWeight: 600,
+        background: st.downloadDone ? '#e2f4ec' : accent, color: st.downloadDone ? '#1d6f56' : '#fff', cursor: 'pointer' },
+      onFakeDownload: () => this.setState({ downloadDone: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

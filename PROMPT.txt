@@ -1,0 +1,14 @@
+I'm attaching a design handoff package for "clipstack", a fitness video template studio. Build it as a production web app.
+
+Contents:
+- CLAUDE.md — project instructions (put at repo root)
+- design_handoff/README.md — the full hi-fi spec: every screen, interaction, state shape, and design token
+- design_handoff/Fitness Template Studio.dc.html — the working HTML prototype for reference
+
+Task:
+1. Scaffold a React + Vite SPA.
+2. Implement the editor exactly per the spec: template tabs (switch/rename/create), clip library with upload + drag-and-drop, 9:16 canvas with 4 slots (corners + feature layouts), slot assign/swap/clear, inline caption chips, synced play-once preview.
+3. Persist templates and the clip library in IndexedDB.
+4. Implement REAL MP4 export at 1080×1920 (canvas compositing + MediaRecorder, or ffmpeg.wasm) with burned-in caption chips — the prototype only simulates this part.
+
+Match the design pixel-perfectly using the tokens in the README. Start with milestone 1 in CLAUDE.md and work through them in order.
